@@ -9,162 +9,290 @@ pinned: false
 short_description: House price predictor trained on Ames, Iowa sales
 ---
 
-# Homiq: House Price Predictor
+<div align="center">
 
-Homiq predicts the sale price of a house from nine simple details. It is an end-to-end machine learning project: data, model training, evaluation, a FastAPI service, and a web page you can use in the browser.
+  # Homiq
 
-<!-- **Live demo:** https://huggingface.co/spaces/YOUR_USERNAME/homiq -->
-<!-- (The free server sleeps when nobody uses it, so the first load can take about 30-60 seconds.) -->
+  ### *End-to-end residential price estimation powered by Gradient Boosting and FastAPI*
 
-<img src="assets/screenshot.png" alt="Homiq screenshot" width="400" height="300"/>
+  <p align="center">
+    <strong>Homiq predicts house sale prices in Ames, Iowa from nine everyday property attributes—combining a leakage-free scikit-learn pipeline, strict Pydantic validation, batch CSV inference, and a zero-build web interface in a single Docker-ready service.</strong>
+  </p>
 
-## What it does
+  <p>
+    <img src="https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
+    <img src="https://img.shields.io/badge/FastAPI-0.165-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/scikit--learn-1.7.2-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white" alt="scikit-learn 1.7.2" />
+    <img src="https://img.shields.io/badge/Pydantic-2.14-E92063?style=for-the-badge&logo=pydantic&logoColor=white" alt="Pydantic" />
+    <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+  </p>
 
-- Predicts the price of **one house** from a form, with a likely price range.
-- Predicts prices for **many houses** by uploading a CSV (up to 500 rows).
-- Includes four ready-made example houses to try with one click.
-- Warns you when an input is outside the range the model was trained on.
-- Exposes a documented REST API at `/docs`.
+  <br />
 
-## The data
+  <img src="assets/screenshot.png" alt="Homiq Web Interface Screenshot" width="760" />
 
-[Ames Housing](https://www.openml.org/d/42165): 1,460 real house sales in Ames, Iowa, from 2006 to 2010 (the dataset behind the Kaggle "House Prices" competition). The notebook downloads it with scikit-learn, so no manual download is needed.
+  <p><sub><i>Fig 1.0: Homiq web interface featuring single-house estimation, one-click presets, and batch CSV prediction</i></sub></p>
 
-The model uses nine inputs:
+</div>
 
-| Input | Meaning |
-|---|---|
-| `area` | Above-ground living area (sq ft) |
-| `bedrooms` | Bedrooms above ground |
-| `bathrooms` | Full bathrooms |
-| `age` | Years between the year built and the year sold |
-| `quality` | Overall quality, 1 (poor) to 10 (excellent) |
-| `basement_area` | Total basement area (sq ft) |
-| `garage_cars` | Garage size in cars |
-| `lot_area` | Lot size (sq ft) |
-| `neighborhood` | Neighborhood code (25 in the data) |
+---
 
-## The model
+## 🧭 Table of Contents
 
-A scikit-learn `Pipeline` saved as one file, so the web app only calls `predict()`:
+- [💡 The Problem & The Solution](#-the-problem--the-solution)
+- [✨ Key Features](#-key-features)
+- [🧩 Architecture & Design Decisions](#-architecture--design-decisions)
+- [🛠️ Technical Challenges & Creative Solutions](#️-technical-challenges--creative-solutions)
+- [📁 Project Directory Structure](#-project-directory-structure)
+- [📡 API Reference & Usage](#-api-reference--usage)
+- [🚀 Quickstart & Installation](#-quickstart--installation)
+- [📄 License](#-license)
+- [🔮 Roadmap](#-roadmap)
 
-1. Numeric columns: fill missing values with the median, then scale.
-2. `neighborhood`: one-hot encoding.
-3. Gradient Boosting Regressor, trained on the **log of the price** (so errors are relative) and converted back to dollars.
-4. Tuned with `RandomizedSearchCV` (15 tries, 5-fold CV). Best settings: 600 trees, depth 2, learning rate 0.05.
+---
 
-The data was split 80/20 **before** any preprocessing (1,168 training houses, 292 test houses) to avoid data leakage. The test set was used once, at the end.
+## 💡 The Problem & The Solution
 
-## Results
+### The Problem
 
-### Final test set (292 houses the model never saw)
+Raw real estate datasets—such as the classic 80-column Ames Housing dataset—are difficult to use directly in production applications. Asking end users for dozens of obscure zoning codes or basement finish ratings creates friction, while naive ML prototypes often suffer from preprocessing leakage, unscaled dollar-error bias on skewed prices, and silent failures when served over an API.
 
-| Metric | Value |
-|---|---|
-| R² | 0.899 |
-| MAE (average miss) | $17,840 |
-| RMSE | $27,897 |
-| Median error | 7.3% |
+```text
+[80+ Raw Columns] ──▶ [Ad-Hoc Notebook] ──▶ [Leaked Scaling / Skewed Errors] ──▶ [Fragile Script]
+```
 
-### Models compared (5-fold cross-validation on the training set)
+### The Homiq Experience
 
-| Model | R² | MAE | RMSE |
-|---|---|---|---|
-| **Gradient Boosting** | **0.853** | **$18,791** | **$29,499** |
-| Random Forest | 0.817 | $20,484 | $32,728 |
+Homiq distills the Ames Housing dataset down to **nine intuitive property inputs** (`area`, `bedrooms`, `bathrooms`, `age`, `quality`, `basement_area`, `garage_cars`, `lot_area`, and `neighborhood`) and packages the entire preprocessing and inference workflow into a single serialized `TransformedTargetRegressor` + `Pipeline` artifact served by **FastAPI**.
+
+```text
+[9 Property Inputs / CSV] ──▶ [Pydantic Validation] ──▶ [Serialized sklearn Pipeline] ──▶ [Price + Likely Range + OOD Warnings]
+```
+
+Users can estimate a single home via the browser form (or four one-click presets), upload a CSV of up to **500 homes** for bulk valuation, or integrate directly against the OpenAPI-documented REST endpoints.
+
+---
+
+## ✨ Key Features
+
+| Feature | Description |
+| :--- | :--- |
+| **Single-House Price Estimation** | Predicts USD sale price from 9 property attributes via `POST /predict`, returning a point estimate and a typical error band (`±7.3%` based on held-out test median percentage error). |
+| **Batch JSON & CSV Inference** | Supports programmatic batch requests (`POST /predict/batch`) and browser CSV uploads (`POST /predict/csv`) for up to **500 rows** (1 MB max), complete with a downloadable sample template at `/sample.csv`. |
+| **Two-Tier Input Guardrails** | Enforces hard domain constraints via Pydantic (`HouseFeatures`)—such as rejecting listings with `< 100 sq ft` per bedroom—while issuing non-blocking out-of-distribution warnings when values fall outside training ranges. |
+| **One-Click Interactive Presets** | Includes four pre-configured Ames home profiles (*Small starter home*, *Average family home*, *Newer comfortable home*, and *Large luxury house*) with human-readable neighborhood names in the UI. |
+| **Leakage-Free Training Pipeline** | Performs an 80/20 train-test split prior to imputation, scaling, and encoding, with log-target transformation (`np.log1p` / `np.expm1`) and 5-fold cross-validated model selection in `notebooks/Trainer.ipynb`. |
+| **Zero-Build Frontend & Container** | Ships a lightweight vanilla HTML/CSS/JS frontend mounted directly by FastAPI and a non-root `DockerFile` configured for port `7860` (compatible with Hugging Face Spaces). |
+
+---
+
+## 🧩 Architecture & Design Decisions
+
+### 1. System Architecture
+
+Homiq follows a **single-container, monolithic ML service** pattern. FastAPI serves both the static vanilla JS frontend and the JSON/multipart inference endpoints, while loading the trained `joblib` pipeline and `metadata.json` once during application startup via an `asynccontextmanager` lifespan hook.
+
+```mermaid
+flowchart LR
+    UI["Browser UI (index.html + script.js)"] -->|GET /metadata| API["FastAPI (app/main.py)"]
+    UI -->|POST /predict| API
+    UI -->|POST /predict/csv| API
+    Client["REST / cURL Client"] -->|POST /predict/batch| API
+    API -->|Validate| Schema["Pydantic Schemas (app/schemas.py)"]
+    Schema -->|DataFrame| Model["homiq_pipeline.joblib"]
+    API -->|Ranges & Metrics| Meta["metadata.json"]
+```
+
+### 2. Model Selection & Evaluation
+
+In `notebooks/Trainer.ipynb`, five candidate models were benchmarked on the **1,168-house training set** using 5-fold cross-validation (`KFold(5, shuffle=True, random_state=42)`). Every model was wrapped in a `TransformedTargetRegressor` (`np.log1p` / `np.expm1`) with median imputation, standard scaling for numeric features, and one-hot encoding (`handle_unknown="ignore"`) for `neighborhood`.
+
+| Model | CV R² | CV MAE | CV RMSE |
+| :--- | :---: | :---: | :---: |
+| **Gradient Boosting Regressor** | **0.853** | **$18,791** | **$29,499** |
+| Random Forest Regressor | 0.817 | $20,484 | $32,728 |
 | Linear Regression | 0.610 | $20,643 | $43,863 |
-| Ridge | 0.539 | $20,847 | $46,605 |
-| Baseline (always guess the median) | -0.046 | $54,586 | $78,860 |
+| Ridge (`alpha=10`) | 0.539 | $20,847 | $46,605 |
+| Baseline (`DummyRegressor` median) | -0.046 | $54,586 | $78,860 |
 
-Gradient Boosting cut the error by about 33% compared with Linear Regression. The linear models struggle with a few very large or unusual houses in the data.
+Hyperparameter tuning of `GradientBoostingRegressor` via `RandomizedSearchCV` (15 iterations, 5-fold CV optimizing `neg_root_mean_squared_error`) selected `n_estimators=600`, `max_depth=2`, `learning_rate=0.05`, and `subsample=1.0`.
 
-### Where the model is weaker
+#### Held-Out Test Set Performance (292 Houses)
 
-Median error by price band (test set):
+| Metric | Value | Notes |
+| :--- | :---: | :--- |
+| **R² Score** | `0.899` | Explains ~89.9% of variance on unseen sales |
+| **MAE** | `$17,840` | Mean absolute dollar error |
+| **RMSE** | `$27,897` | Root mean squared error |
+| **Median % Error** | `7.3%` | Used to compute `typical_range_usd` in API responses |
 
-| Price band | Median error |
-|---|---|
-| Low | 8.1% |
-| Mid | 4.1% |
-| Upper-mid | 7.0% |
-| High | 9.2% |
+<div align="center">
+  <img src="assets/eval_plots.png" alt="Predicted vs Actual and Residual Plots" width="760" />
+  <p><sub><i>Fig 2.0: Held-out test set predicted vs. actual sale prices and residual distribution</i></sub></p>
+  <br />
+  <img src="assets/feature_importance.png" alt="Feature Importance Plot" width="680" />
+  <p><sub><i>Fig 2.1: Relative feature importance across the nine property attributes</i></sub></p>
+</div>
 
-![Predicted vs actual, and residuals](assets/eval_plots.png)
+---
 
-![Which inputs matter most](assets/feature_importance.png)
+## 🛠️ Technical Challenges & Creative Solutions
 
-## Limitations
+#### 1. Preventing Data Leakage & Skewed-Target Bias
 
-- Trained only on Ames, Iowa sales from 2006 to 2010, in US dollars. Do not use it for other cities or today's market.
-- Less accurate for unusually cheap and unusually expensive houses.
-- It sees nine details only. It does not know about condition, renovations, or the view.
-- This is a learning project, not a real appraisal.
+- **The Problem:** House sale prices in Ames, Iowa are strongly right-skewed ($34,900 to $755,000), causing standard squared-error regression models to over-index on luxury outliers. Furthermore, computing medians or scaling statistics across the full dataset before splitting leaks test-set distribution information.
+- **The Solution:** The training notebook enforces an 80/20 `train_test_split` **before** any transformation. Preprocessing (`SimpleImputer` + `StandardScaler` for numeric columns, `OneHotEncoder` for `neighborhood`) is encapsulated inside a scikit-learn `ColumnTransformer`, and the target is wrapped in `TransformedTargetRegressor(func=np.log1p, inverse_func=np.expm1)` so training optimizes relative log-space errors while `predict()` automatically returns USD.
 
-## API
+#### 2. Two-Tier Input Validation: Hard Domain Rules vs. Soft Range Warnings
 
-| Method | Path | What it does |
-|---|---|---|
-| GET | `/` | The web page |
-| GET | `/docs` | Interactive API documentation |
-| GET | `/health` | Is the model loaded? |
-| GET | `/metadata` | Neighborhoods, input ranges, model metrics |
-| POST | `/predict` | Predict one house |
-| POST | `/predict/batch` | Predict a list of houses (JSON) |
-| POST | `/predict/csv` | Predict houses from an uploaded CSV |
-| GET | `/sample.csv` | A sample CSV to try |
+- **The Problem:** Rejecting every slightly unusual house (e.g., a large lot) makes an estimator frustrating to use, yet accepting physically nonsensical inputs (such as a 300 sq ft home with 5 bedrooms) produces meaningless predictions.
+- **The Solution:** `app/schemas.py` enforces hard physical sanity limits via Pydantic `Field` constraints and a `@model_validator(mode="after")` (`check_area_per_bedroom`) that rejects listings with fewer than `100` sq ft per bedroom. Meanwhile, `range_warnings()` in `app/main.py` checks incoming values against training min/max bounds from `metadata.json` and attaches non-blocking caution messages to the prediction payload.
 
-Example:
+#### 3. Safe, Non-Blocking CSV Batch Inference
+
+- **The Problem:** Accepting arbitrary CSV uploads in an async FastAPI endpoint risks memory exhaustion from oversized files, `NaN` serialization errors when passing pandas rows into Pydantic, and event-loop blocking during CPU-bound `model.predict()` calls.
+- **The Solution:** `POST /predict/csv` caps uploads at `1_000_000` bytes (`413`) and `500` rows (`422`), strips column whitespace, and converts the DataFrame via `df[meta["features"]].to_json(orient="records")` so `NaN` values become JSON `null` for clean Pydantic validation. Up to 10 row-level errors are reported with exact 1-based CSV line numbers, and valid batches execute inside `run_in_threadpool(predict_many, houses)` to keep the async event loop responsive.
+
+#### 4. Serialization Stability & Version Guardrails
+
+- **The Problem:** Serialized `scikit-learn` pipelines (`joblib`) can fail or behave unpredictably if loaded under a different `scikit-learn` minor version than the one used during training.
+- **The Solution:** `models/metadata.json` stores the training environment metadata, and the FastAPI `lifespan` handler compares `meta.get("sklearn_version")` against `sklearn.__version__` at startup, logging an explicit warning if a mismatch is detected. Dependencies in `requirements.txt` pin `scikit-learn==1.7.2` to keep training and serving environments aligned.
+
+---
+
+## 📁 Project Directory Structure
+
+```text
+Homiq/
+├── 📁 app/
+│   ├── 📄 __init__.py             # Package marker
+│   ├── 📄 main.py                 # FastAPI app, lifespan model loader, and API routes
+│   ├── 📄 schemas.py              # Pydantic v2 input models and domain validators
+│   └── 📁 static/                 # Frontend assets served at / and /static
+│       ├── 📄 index.html          # Main single-page web interface
+│       ├── 📄 index_ai.html       # Alternative UI layout prototype
+│       ├── 📄 script.js           # Client-side API calls, presets, and CSV upload logic
+│       └── 📄 style.css           # Application stylesheet
+├── 📁 assets/                     # Evaluation plots and UI screenshot for documentation
+│   ├── 📄 eval_plots.png          # Predicted vs. actual and residual plots
+│   ├── 📄 feature_importance.png  # Feature importance chart
+│   └── 📄 screenshot.png          # Web UI preview
+├── 📁 data/                       # Cached OpenML Ames Housing datasets
+│   ├── 📄 ames_raw.csv            # Raw 1,460-row Ames Housing dataset
+│   └── 📄 filtered_ames.csv       # Curated 9-feature + price dataset
+├── 📁 models/                     # Trained model artifacts and metadata
+│   ├── 📄 homiq_model.pkl         # Legacy standalone pickle bundle
+│   ├── 📄 homiq_pipeline.joblib   # Production scikit-learn Pipeline artifact
+│   └── 📄 metadata.json           # Feature list, neighborhoods, metrics, and CV table
+├── 📁 notebooks/
+│   └── 📄 Trainer.ipynb           # End-to-end EDA, CV benchmarking, tuning, and export
+├── 📁 pickle_file_loader/
+│   └── 📄 run_pickle.py           # Minimal standalone script demonstrating pickle inference
+├── ⚙️ DockerFile                  # Non-root container definition (port 7860)
+├── 📋 requirements.txt            # Pinned Python dependencies
+├── ⚙️ local_runner.bat            # Windows one-click local server launcher
+└── 📄 README.md                   # Project documentation
+```
+
+---
+
+## 📡 API Reference & Usage
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` | Serves the interactive web interface (`app/static/index.html`). |
+| `GET` | `/docs` | Interactive Swagger / OpenAPI documentation. |
+| `GET` | `/health` | Returns `{"status": "ok"}` when the model is loaded, or `"model_unavailable"`. |
+| `GET` | `/metadata` | Returns valid feature names, 25 neighborhood codes, metrics, and CV results. |
+| `POST` | `/predict` | Predicts the USD price and typical range for a single house. |
+| `POST` | `/predict/batch` | Predicts prices for a JSON list of 1–500 houses (`BatchHouseFeatures`). |
+| `POST` | `/predict/csv` | Accepts a `.csv` file (≤ 1 MB, 1–500 rows) and returns row-by-row predictions. |
+| `GET` | `/sample.csv` | Downloads `homiq_sample.csv` formatted for `/predict/csv`. |
+
+### Example Request
 
 ```bash
 curl -X POST http://127.0.0.1:7860/predict \
   -H "Content-Type: application/json" \
-  -d '{"area":1500,"bedrooms":3,"bathrooms":2,"age":30,"quality":6,"basement_area":1000,"garage_cars":2,"lot_area":9500,"neighborhood":"NAmes"}'
+  -d '{
+    "area": 1500,
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "age": 30,
+    "quality": 6,
+    "basement_area": 1000,
+    "garage_cars": 2,
+    "lot_area": 9500,
+    "neighborhood": "NAmes"
+  }'
 ```
 
-Inputs are validated with Pydantic (for example, a house with less than 100 sq ft per bedroom is rejected), and unknown neighborhoods return a clear error.
+### Model Scope & Limitations
 
-## Run it on your computer
+- **Historical & Geographic Scope:** Trained exclusively on 1,460 sales in Ames, Iowa from 2006 to 2010 (USD). Predictions should not be used for other cities or current market appraisals.
+- **Feature Scope:** Evaluates 9 structural and neighborhood attributes only; it does not account for interior renovations, property condition nuances, or lot views.
+- **Price Band Variance:** Held-out test median error is lowest in the mid-price band (`4.1%`) and higher at the tails (`8.1%` low, `7.0%` upper-mid, `9.2%` high).
+
+---
+
+## 🚀 Quickstart & Installation
+
+### Prerequisites
+
+- **Python** `3.14` (or compatible environment matching `requirements.txt`)
+- **Docker** (optional, for containerized execution)
+
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/homiq.git
-cd homiq
+git clone https://github.com/YOUR_USERNAME/Homiq.git
+cd Homiq
+```
+
+### 2. Create a Virtual Environment & Install Dependencies
+
+**Windows (PowerShell / CMD):**
+
+```powershell
 python -m venv .venv
-.venv\Scripts\activate          # Windows (on Mac/Linux: source .venv/bin/activate)
+.venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Run Locally
+
+Start the FastAPI server from the repository root (the directory containing `app/`):
+
+```bash
 uvicorn app.main:app --reload --port 7860
 ```
 
-Then open http://127.0.0.1:7860. On Windows you can also double-click `local_runner.bat`.
+> **Windows Shortcut:** Double-click `local_runner.bat` to activate `.venv`, open the browser automatically, and start `uvicorn` on port `7860`.
 
-Always run `uvicorn` from the project root (the folder that contains `app/`).
+### 4. Run with Docker
 
-## Retrain the model
+Build and run the container using the included `DockerFile`:
 
-Open `notebooks/Trainer.ipynb` and run all cells. It downloads the data, compares models, tunes the best one, prints the test results, saves the plots to `assets/`, and writes the model to `models/`.
-
-Use the same scikit-learn version for training and serving. A model saved with one version may not load in another.
-
-## Project structure
-
-```
-homiq/
-├── app/
-│   ├── main.py            # FastAPI routes and model loading
-│   ├── schemas.py         # Input validation
-│   └── static/            # Web page: index.html, style.css, script.js
-├── models/
-│   ├── homiq_pipeline.joblib
-│   └── metadata.json      # Neighborhoods, ranges, metrics
-├── notebooks/Trainer.ipynb
-├── data/
-│   ├── ames_raw.csv       # The Ames Houses Dataset
-│   └── filtered_ames.csv      # The Filtered data set from original Dataset
-├── assets/                # Plots and screenshot used in this README
-├── Dockerfile             # For Hugging Face Spaces
-├── requirements.txt
-└── run.bat                # Run locally on Windows
+```bash
+docker build -f DockerFile -t homiq:latest .
+docker run -p 7860:7860 homiq:latest
 ```
 
-## Built with
+### 5. Access the Application
 
-Python, pandas, scikit-learn, FastAPI, Pydantic, Uvicorn, plain HTML/CSS/JavaScript, and Docker on Hugging Face Spaces.
+- **Web Interface:** `http://127.0.0.1:7860`
+- **Interactive API Docs:** `http://127.0.0.1:7860/docs`
+
+### 6. Retrain the Model (Optional)
+
+Open and execute all cells in `notebooks/Trainer.ipynb`. The notebook fetches the Ames Housing dataset (`OpenML ID 42165`), runs 5-fold cross-validation and `RandomizedSearchCV`, regenerates plots in `assets/`, and writes `models/homiq_pipeline.joblib` and `models/metadata.json`.
+
+---
