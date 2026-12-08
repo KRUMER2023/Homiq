@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homiq: house price estimator</title>
+<meta name="description" content="Estimate a house's sale price in Ames, Iowa from nine details. Single predictions or a CSV of many homes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #EEF1EC;
+  --card: #FBFCFA;
+  --ink: #14304A;
+  --muted: #51667A;
+  --line: #CCD5D0;
+  --stake: #F2B300;       /* survey-stake marigold */
+  --err: #A8261E;
+  --warn: #8A4A00;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.55 var(--body);
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin-bottom: 26px; }
+.top h1 { font: 800 2.6rem/1 var(--display); letter-spacing: -0.02em; margin: 0; }
+.top .lede { flex: 1 1 320px; margin: 0; color: var(--muted); max-width: 56ch; }
+.top nav { display: flex; gap: 18px; font-size: .95rem; }
+.top a { color: var(--ink); text-underline-offset: 3px; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--ink); margin-bottom: 24px; }
+.tabs button {
+  font: 600 1rem var(--body); color: var(--muted); background: transparent;
+  border: 0; padding: 10px 18px; cursor: pointer; border-radius: 6px 6px 0 0;
+}
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.tabs button:not([aria-selected="true"]):hover { color: var(--ink); background: #E2E8E1; }
+
+/* ---------- single layout ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 28px; align-items: start; }
+@media (max-width: 880px) { .split { grid-template-columns: 1fr; } }
+
+form fieldset { border: 1px solid var(--line); background: var(--card); border-radius: 10px; margin: 0 0 18px; padding: 16px 18px 6px; }
+form legend { font: 700 1.05rem var(--display); padding: 0 8px; margin-left: -8px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 18px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-weight: 600; font-size: .93rem; margin-bottom: 4px; }
+.field input, .field select {
+  width: 100%; font: 500 1rem var(--body); color: var(--ink); background: #fff;
+  border: 1px solid #98A7A0; border-radius: 6px; padding: 9px 10px; min-height: 44px;
+}
+.field input[type="range"] { padding: 0; min-height: 36px; accent-color: var(--ink); border: 0; background: transparent; }
+.field .hint { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+.quality-row { display: flex; align-items: center; gap: 12px; }
+.quality-row output { font: 700 1.3rem var(--display); min-width: 2ch; text-align: right; }
+
+.btn {
+  font: 700 1rem var(--body); cursor: pointer; border-radius: 8px; padding: 12px 22px; min-height: 46px;
+  background: var(--stake); color: var(--ink); border: 2px solid var(--ink);
+  text-decoration: none; display: inline-block;
+}
+.btn:hover { background: #FFC81F; }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: #E2E8E1; }
+
+/* ---------- result ---------- */
+.result {
+  position: sticky; top: 20px; background: var(--ink); color: #fff;
+  border-radius: 12px; padding: 24px 24px 22px; min-height: 280px;
+}
+@media (max-width: 880px) { .result { position: static; } }
+.result h2 { font: 600 .95rem var(--body); margin: 0 0 6px; color: #C3D3E2; }
+.price { font: 800 clamp(2.6rem, 8vw, 3.6rem)/1.05 var(--display); letter-spacing: -0.02em; color: var(--stake); font-variant-numeric: tabular-nums; margin: 0; }
+.ruler { position: relative; height: 34px; margin: 22px 0 10px; }
+.ruler .ticks {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+  background: repeating-linear-gradient(90deg, #7F98B0 0 1px, transparent 1px 10%);
+  border-bottom: 1px solid #7F98B0;
+}
+.ruler .band { position: absolute; bottom: 0; height: 12px; background: var(--stake); opacity: .9; border-radius: 2px; }
+.ruler .pin { position: absolute; bottom: 0; width: 3px; height: 34px; background: #fff; transform: translateX(-1px); }
+.range-text { margin: 0; font-size: 1rem; }
+.range-text strong { font-variant-numeric: tabular-nums; }
+.fineprint { margin: 14px 0 0; font-size: .85rem; color: #C3D3E2; }
+.notes { margin: 14px 0 0; padding: 12px 14px; background: #FFE9A8; color: #4A2F00; border-radius: 8px; font-size: .9rem; }
+.notes p { margin: 0 0 6px; } .notes p:last-child { margin: 0; }
+.error { margin: 0; padding: 14px; background: #FDE8E6; color: var(--err); border-radius: 8px; white-space: pre-line; font-weight: 500; }
+.empty { color: #C3D3E2; margin: 0; }
+
+/* ---------- batch ---------- */
+.batch-box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+.batch-box p { margin: 0 0 12px; max-width: 70ch; }
+.batch-box code { background: #E2E8E1; padding: 1px 5px; border-radius: 4px; font-size: .86em; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.actions input[type="file"] { font: 500 .95rem var(--body); max-width: 100%; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 700; background: #E2E8E1; position: sticky; top: 0; }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+td.est { font-weight: 700; }
+.flag { color: var(--warn); font-weight: 600; }
+
+/* ---------- model card ---------- */
+.about { margin-top: 48px; padding-top: 26px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 40px; }
+.about h2 { font: 700 1.3rem var(--display); margin: 0 0 10px; }
+.about p, .about li { max-width: 62ch; }
+.about ul { padding-left: 1.1rem; margin: 8px 0 0; }
+.about li { margin-bottom: 6px; }
+dl.stats { margin: 0 0 14px; }
+dl.stats div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+dl.stats dt { color: var(--muted); }
+dl.stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.about table { font-size: .88rem; }
+.foot { margin-top: 36px; font-size: .85rem; color: var(--muted); }
+
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .ruler .band, .ruler .pin { transition: left .35s ease, width .35s ease; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Homiq</h1>
+    <p class="lede">What would this house sell for? Fill in nine details and get an estimate with a typical range. Built on 1,460 real home sales in Ames, Iowa (2006–2010), priced in US dollars.</p>
+    <nav>
+      <a href="/docs">API docs</a>
+      <a id="gh" href="#" hidden>Source code</a>
+    </nav>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Prediction mode">
+    <button role="tab" id="tab-single" aria-selected="true" aria-controls="panel-single">One house</button>
+    <button role="tab" id="tab-batch" aria-selected="false" aria-controls="panel-batch" tabindex="-1">Many houses (CSV)</button>
+  </div>
+
+  <!-- ===== One house ===== -->
+  <section id="panel-single" role="tabpanel" aria-labelledby="tab-single">
+    <div class="split">
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>The house</legend>
+          <div class="fields">
+            <div class="field"><label for="area">Living area (sq ft)</label>
+              <input id="area" name="area" type="number" inputmode="numeric" min="200" max="10000" step="1" required>
+              <div class="hint" id="hint-area"></div></div>
+            <div class="field"><label for="age">Age (years)</label>
+              <input id="age" name="age" type="number" inputmode="numeric" min="0" max="150" step="1" required>
+              <div class="hint" id="hint-age"></div></div>
+            <div class="field"><label for="bedrooms">Bedrooms</label>
+              <input id="bedrooms" name="bedrooms" type="number" inputmode="numeric" min="0" max="10" step="1" required>
+              <div class="hint" id="hint-bedrooms"></div></div>
+            <div class="field"><label for="bathrooms">Full bathrooms</label>
+              <input id="bathrooms" name="bathrooms" type="number" inputmode="numeric" min="0" max="6" step="1" required>
+              <div class="hint" id="hint-bathrooms"></div></div>
+          </div>
+          <div class="field"><label for="quality">Overall quality (1 poor, 10 excellent)</label>
+            <div class="quality-row">
+              <input id="quality" name="quality" type="range" min="1" max="10" step="1" value="6" aria-describedby="q-out">
+              <output id="q-out" for="quality">6</output>
+            </div></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Basement, garage and lot</legend>
+          <div class="fields">
+            <div class="field"><label for="basement_area">Basement area (sq ft)</label>
+              <input id="basement_area" name="basement_area" type="number" inputmode="numeric" min="0" max="10000" step="1" required>
+              <div class="hint" id="hint-basement_area">Enter 0 if none</div></div>
+            <div class="field"><label for="garage_cars">Garage (cars)</label>
+              <input id="garage_cars" name="garage_cars" type="number" inputmode="numeric" min="0" max="6" step="1" required>
+              <div class="hint" id="hint-garage_cars">Enter 0 if none</div></div>
+            <div class="field"><label for="lot_area">Lot size (sq ft)</label>
+              <input id="lot_area" name="lot_area" type="number" inputmode="numeric" min="500" max="500000" step="1" required>
+              <div class="hint" id="hint-lot_area"></div></div>
+            <div class="field"><label for="neighborhood">Neighborhood</label>
+              <select id="neighborhood" name="neighborhood" required><option value="">Loading…</option></select></div>
+          </div>
+        </fieldset>
+
+        <button class="btn" type="submit" id="go">Estimate price</button>
+      </form>
+
+      <aside class="result" aria-live="polite" aria-labelledby="res-h">
+        <h2 id="res-h">Estimated sale price</h2>
+        <div id="res-body"><p class="empty">Loading the model…</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== Many houses ===== -->
+  <section id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" hidden>
+    <div class="batch-box">
+      <p>Upload a CSV with one house per row and these columns: <code id="cols"></code>. Up to 500 rows.</p>
+      <p>Not sure how it should look? Download the sample, change a few numbers, and upload it again.</p>
+      <div class="actions">
+        <a class="btn ghost" href="/sample.csv" download>Download sample CSV</a>
+        <input id="csv" type="file" accept=".csv,text/csv" aria-label="Choose a CSV file">
+        <button class="btn" id="go-batch" type="button">Estimate prices</button>
+      </div>
+    </div>
+    <div id="batch-out" aria-live="polite"></div>
+  </section>
+
+  <!-- ===== About the model ===== -->
+  <section class="about" aria-labelledby="about-h">
+    <div>
+      <h2 id="about-h">How accurate is this?</h2>
+      <p>These numbers come from 292 homes the model never saw during training.</p>
+      <dl class="stats" id="stats"></dl>
+      <h2>Where it falls short</h2>
+      <ul>
+        <li>It only knows Ames, Iowa sales from 2006 to 2010. Don’t use it for other cities or today’s market.</li>
+        <li>It misses more on unusually cheap and unusually expensive homes than on mid-priced ones.</li>
+        <li>It sees nine details, not condition, renovations or views, so treat the result as a starting point, not an appraisal.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Models compared</h2>
+      <p>Five-fold cross-validation on the training set. “Typical miss” is the average error in dollars.</p>
+      <div class="table-scroll"><table id="cv"><thead><tr><th>Model</th><th>R²</th><th>Typical miss</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+const GITHUB_URL = "";   // put your repo link here, e.g. "https://github.com/you/homiq"
+
+const $ = (s, r = document) => r.querySelector(s);
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const FIELDS = ["area","bedrooms","bathrooms","age","quality","basement_area","garage_cars","lot_area","neighborhood"];
+const LABELS = { area:"Living area", bedrooms:"Bedrooms", bathrooms:"Bathrooms", age:"Age", quality:"Quality",
+  basement_area:"Basement area", garage_cars:"Garage", lot_area:"Lot size", neighborhood:"Neighborhood" };
+const NAMES = { Blmngtn:"Bloomington Heights", Blueste:"Bluestem", BrDale:"Briardale", BrkSide:"Brookside",
+  ClearCr:"Clear Creek", CollgCr:"College Creek", Crawfor:"Crawford", Edwards:"Edwards", Gilbert:"Gilbert",
+  IDOTRR:"Iowa DOT and Rail Road", MeadowV:"Meadow Village", Mitchel:"Mitchell", NAmes:"North Ames",
+  NoRidge:"Northridge", NPkVill:"Northpark Villa", NridgHt:"Northridge Heights", NWAmes:"Northwest Ames",
+  OldTown:"Old Town", SWISU:"South and West of Iowa State", Sawyer:"Sawyer", SawyerW:"Sawyer West",
+  Somerst:"Somerset", StoneBr:"Stone Brook", Timber:"Timberland", Veenker:"Veenker" };
+
+let meta = null;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+/* ---------- API helper with readable errors ---------- */
+function describeError(body, status) {
+  const d = body && body.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) {
+    return d.map(e => {
+      const f = (e.loc || []).filter(x => x !== "body" && x !== "houses" && typeof x !== "number").join(".");
+      const msg = String(e.msg || "").replace(/^Value error, /, "");
+      return (LABELS[f] ? LABELS[f] + ": " : "") + msg;
+    }).join("\n");
+  }
+  if (d && d.errors) return d.message + "\n" + d.errors.map(e => `Row ${e.row}: ${e.error}`).join("\n");
+  if (status === 503) return "The model is still starting up. Wait a few seconds and try again.";
+  return `Something went wrong (error ${status}). Try again.`;
+}
+async function api(path, opts) {
+  let res;
+  try { res = await fetch(path, opts); }
+  catch { throw new Error("Can’t reach the server. Check your connection and try again."); }
+  let body = null;
+  try { body = await res.json(); } catch { /* non-JSON body */ }
+  if (!res.ok) throw new Error(describeError(body, res.status));
+  return body;
+}
+
+/* ---------- tabs ---------- */
+const tabs = { single: [$("#tab-single"), $("#panel-single")], batch: [$("#tab-batch"), $("#panel-batch")] };
+function selectTab(name) {
+  for (const [k, [btn, panel]] of Object.entries(tabs)) {
+    const on = k === name;
+    btn.setAttribute("aria-selected", on);
+    btn.tabIndex = on ? 0 : -1;
+    panel.hidden = !on;
+  }
+}
+for (const [k, [btn]] of Object.entries(tabs)) {
+  btn.addEventListener("click", () => selectTab(k));
+  btn.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = k === "single" ? "batch" : "single";
+      selectTab(next); tabs[next][0].focus();
+    }
+  });
+}
+
+/* ---------- single prediction ---------- */
+const form = $("#form");
+const body = $("#res-body");
+$("#quality").addEventListener("input", e => { $("#q-out").textContent = e.target.value; });
+
+function readForm() {
+  const o = {};
+  for (const f of FIELDS) {
+    const v = form.elements[f].value;
+    o[f] = f === "neighborhood" ? v : Number(v);
+  }
+  return o;
+}
+
+function showError(msg) {
+  body.replaceChildren(el("p", msg, "error"));
+}
+
+function showResult(r) {
+  const price = Math.round(r.predicted_price_usd / 500) * 500;   // avoid false precision
+  const [lo, hi] = r.typical_range_usd;
+  const est = r.predicted_price_usd;
+
+  // Ruler: scale is estimate -15% .. +15%; band shows the typical range around the pin
+  const min = est * 0.85, max = est * 1.15, span = max - min;
+  const left = ((lo - min) / span) * 100, width = ((hi - lo) / span) * 100;
+
+  const ruler = el("div", undefined, "ruler");
+  ruler.setAttribute("aria-hidden", "true");
+  const ticks = el("div", undefined, "ticks");
+  const band = el("div", undefined, "band"); band.style.left = left + "%"; band.style.width = width + "%";
+  const pin = el("div", undefined, "pin"); pin.style.left = "50%";
+  ruler.append(ticks, band, pin);
+
+  const rangeP = el("p", undefined, "range-text");
+  rangeP.append("Typical range: ", el("strong", `${usd.format(Math.round(lo / 500) * 500)} to ${usd.format(Math.round(hi / 500) * 500)}`));
+
+  const parts = [el("p", usd.format(price), "price"), ruler, rangeP,
+    el("p", "The range is the model’s median error on homes it hadn’t seen. Real sales can land outside it.", "fineprint")];
+
+  if (r.warnings && r.warnings.length) {
+    const box = el("div", undefined, "notes");
+    r.warnings.forEach(w => box.append(el("p", w)));
+    parts.push(box);
+  }
+  body.replaceChildren(...parts);
+}
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!form.reportValidity()) return;
+  const btn = $("#go");
+  btn.disabled = true; btn.textContent = "Estimating…";
+  try {
+    const r = await api("/predict", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(readForm())
+    });
+    showResult(r);
+  } catch (err) { showError(err.message); }
+  finally { btn.disabled = false; btn.textContent = "Estimate price"; }
+});
+
+/* ---------- batch (CSV) ---------- */
+let lastResults = [];
+const batchOut = $("#batch-out");
+
+function toCsv(results) {
+  const cols = [...FIELDS, "predicted_price_usd", "range_low_usd", "range_high_usd", "warnings"];
+  const esc = v => `"${String(v).replaceAll('"', '""')}"`;
+  const rows = results.map(r => [...FIELDS.map(f => r.features[f]), r.predicted_price_usd,
+    r.typical_range_usd[0], r.typical_range_usd[1], r.warnings.join(" | ")].map(esc).join(","));
+  return [cols.join(","), ...rows].join("\n");
+}
+
+function renderBatch(data) {
+  lastResults = data.results;
+  const head = el("div", undefined, "actions");
+  head.append(el("strong", `${data.count} ${data.count === 1 ? "house" : "houses"} estimated`));
+  const dl = el("button", "Download results CSV", "btn ghost"); dl.type = "button";
+  dl.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([toCsv(lastResults)], { type: "text/csv" }));
+    const a = el("a"); a.href = url; a.download = "homiq_predictions.csv";
+    document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+  head.append(dl);
+
+  const table = el("table");
+  const hr = el("tr");
+  [["#", ""], ["Area", ""], ["Beds", ""], ["Baths", ""], ["Age", ""], ["Quality", ""], ["Neighborhood", "l"],
+   ["Estimate", ""], ["Typical range", ""], ["Note", "l"]].forEach(([t, c]) => hr.append(el("th", t, c)));
+  table.append(el("thead")); table.tHead.append(hr);
+  const tb = el("tbody");
+  data.results.forEach((r, i) => {
+    const f = r.features, tr = el("tr");
+    tr.append(el("td", i + 1), el("td", num.format(f.area)), el("td", f.bedrooms), el("td", f.bathrooms),
+      el("td", f.age), el("td", f.quality), el("td", NAMES[f.neighborhood] || f.neighborhood, "l"),
+      el("td", usd.format(r.predicted_price_usd), "est"),
+      el("td", `${usd.format(r.typical_range_usd[0])} to ${usd.format(r.typical_range_usd[1])}`),
+      el("td", r.warnings.length ? "Outside training range" : "", "l flag"));
+    tb.append(tr);
+  });
+  table.append(tb);
+  const scroll = el("div", undefined, "table-scroll"); scroll.append(table);
+  batchOut.replaceChildren(head, scroll);
+}
+
+$("#go-batch").addEventListener("click", async () => {
+  const file = $("#csv").files[0];
+  if (!file) { batchOut.replaceChildren(el("p", "Choose a CSV file first.", "error")); return; }
+  const btn = $("#go-batch");
+  btn.disabled = true; btn.textContent = "Estimating…";
+  try {
+    const fd = new FormData(); fd.append("file", file);
+    renderBatch(await api("/predict/csv", { method: "POST", body: fd }));
+  } catch (err) { batchOut.replaceChildren(el("p", err.message, "error")); }
+  finally { btn.disabled = false; btn.textContent = "Estimate prices"; }
+});
+
+/* ---------- start-up: load metadata, fill the page, run the example ---------- */
+function fillAbout(m) {
+  const s = m.metrics, stats = $("#stats");
+  [["Share of price differences explained (R²)", s.r2.toFixed(2)],
+   ["Median error", s.median_pct_error.toFixed(1) + "%"],
+   ["Average miss", usd.format(Math.round(s.mae))],
+   ["Median house price in the data", "about $163,000"]].forEach(([k, v]) => {
+    const row = el("div"); row.append(el("dt", k), el("dd", v)); stats.append(row);
+  });
+  const tbody = $("#cv tbody");
+  (m.cv_table || []).forEach(r => {
+    const tr = el("tr");
+    tr.append(el("td", r.model), el("td", Number(r.R2).toFixed(2)), el("td", usd.format(Math.round(r.MAE))));
+    tbody.append(tr);
+  });
+}
+
+(async function init() {
+  if (GITHUB_URL) { const g = $("#gh"); g.href = GITHUB_URL; g.hidden = false; }
+  try { meta = await api("/metadata"); }
+  catch (err) { showError(err.message); return; }
+
+  const sel = $("#neighborhood");
+  sel.replaceChildren(...meta.neighborhoods
+    .map(c => ({ c, n: NAMES[c] || c }))
+    .sort((a, b) => a.n.localeCompare(b.n))
+    .map(({ c, n }) => { const o = el("option", NAMES[c] ? `${n} (${c})` : c); o.value = c; return o; }));
+
+  for (const [k, [lo, hi]] of Object.entries(meta.ranges || {})) {
+    const h = $("#hint-" + k);
+    if (h && !h.textContent) h.textContent = `Data covers ${num.format(lo)} to ${num.format(hi)}`;
+  }
+  if (meta.example) {
+    for (const f of FIELDS) if (f in meta.example) form.elements[f].value = meta.example[f];
+    $("#q-out").textContent = form.elements.quality.value;
+  }
+  $("#cols").textContent = meta.features.join(", ");
+  fillAbout(meta);
+  form.requestSubmit();   // show a real result right away
+})();
+</script>
+</body>
+</html>

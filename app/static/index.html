@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homiq - House Price Predictor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="page">
+
+    <h1>Homiq</h1>
+    <p>Predict the price of a house in Ames, Iowa (in US dollars). Click an example below, or type your own values.</p>
+
+    <!-- Buttons to switch between the two modes -->
+    <div class="tabs">
+      <button id="tab-one" class="tab active">One house</button>
+      <button id="tab-many" class="tab">Many houses (CSV)</button>
+    </div>
+
+    <!-- ========== ONE HOUSE ========== -->
+    <div id="section-one">
+
+      <h2>Try an example</h2>
+      <div id="examples"></div>
+
+      <h2>House details</h2>
+      <form id="house-form">
+        <div class="form-grid">
+          <label>Living area (sq ft)
+            <input type="number" id="area" min="200" max="10000" required>
+          </label>
+          <label>Bedrooms
+            <input type="number" id="bedrooms" min="0" max="10" required>
+          </label>
+          <label>Bathrooms
+            <input type="number" id="bathrooms" min="0" max="6" required>
+          </label>
+          <label>House age (years)
+            <input type="number" id="age" min="0" max="150" required>
+          </label>
+          <label>Quality (1 = poor, 10 = excellent)
+            <input type="number" id="quality" min="1" max="10" required>
+          </label>
+          <label>Basement area (sq ft, 0 if none)
+            <input type="number" id="basement_area" min="0" max="10000" required>
+          </label>
+          <label>Garage size (cars, 0 if none)
+            <input type="number" id="garage_cars" min="0" max="6" required>
+          </label>
+          <label>Lot size (sq ft)
+            <input type="number" id="lot_area" min="500" max="500000" required>
+          </label>
+          <label>Neighborhood
+            <select id="neighborhood" required></select>
+          </label>
+        </div>
+        <button type="submit" class="main-button">Predict price</button>
+      </form>
+
+      <div id="result"></div>
+    </div>
+
+    <!-- ========== MANY HOUSES ========== -->
+    <div id="section-many" class="hidden">
+      <h2>Upload a CSV file</h2>
+      <p>One house per row. Up to 500 rows. The columns must be:</p>
+      <p class="columns" id="columns"></p>
+      <p><a href="/sample.csv" download>Download a sample CSV</a> to see the format.</p>
+      <input type="file" id="csv-file" accept=".csv">
+      <button id="csv-button" class="main-button">Predict prices</button>
+      <div id="csv-result"></div>
+    </div>
+
+    <!-- ========== ABOUT THE MODEL ========== -->
+    <h2>How accurate is it?</h2>
+    <p id="accuracy">Loading...</p>
+    <p class="small">It only knows Ames, Iowa sales from 2006 to 2010, so do not use it for other cities or today's market. It is a learning project, not a real appraisal.</p>
+    <p class="small"><a href="/docs">API docs</a></p>
+
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

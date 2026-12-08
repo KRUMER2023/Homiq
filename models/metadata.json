@@ -1,0 +1,91 @@
+{
+  "features": [
+    "area",
+    "bedrooms",
+    "bathrooms",
+    "age",
+    "quality",
+    "basement_area",
+    "garage_cars",
+    "lot_area",
+    "neighborhood"
+  ],
+  "numeric": [
+    "area",
+    "bedrooms",
+    "bathrooms",
+    "age",
+    "quality",
+    "basement_area",
+    "garage_cars",
+    "lot_area"
+  ],
+  "categorical": [
+    "neighborhood"
+  ],
+  "neighborhoods": [
+    "Blmngtn",
+    "Blueste",
+    "BrDale",
+    "BrkSide",
+    "ClearCr",
+    "CollgCr",
+    "Crawfor",
+    "Edwards",
+    "Gilbert",
+    "IDOTRR",
+    "MeadowV",
+    "Mitchel",
+    "NAmes",
+    "NPkVill",
+    "NWAmes",
+    "NoRidge",
+    "NridgHt",
+    "OldTown",
+    "SWISU",
+    "Sawyer",
+    "SawyerW",
+    "Somerst",
+    "StoneBr",
+    "Timber",
+    "Veenker"
+  ],
+  "metrics": {
+    "r2": 0.8985351800364874,
+    "mae": 17839.91833998118,
+    "rmse": 27897.459878520385,
+    "median_pct_error": 7.317186602053671
+  },
+  "cv_table": [
+    {
+      "model": "Gradient Boosting",
+      "R2": 0.853,
+      "MAE": 18790.623,
+      "RMSE": 29499.243
+    },
+    {
+      "model": "Random Forest",
+      "R2": 0.817,
+      "MAE": 20483.556,
+      "RMSE": 32727.659
+    },
+    {
+      "model": "Linear Regression",
+      "R2": 0.61,
+      "MAE": 20642.789,
+      "RMSE": 43862.813
+    },
+    {
+      "model": "Ridge",
+      "R2": 0.539,
+      "MAE": 20847.348,
+      "RMSE": 46605.35
+    },
+    {
+      "model": "Baseline (median)",
+      "R2": -0.046,
+      "MAE": 54586.125,
+      "RMSE": 78860.115
+    }
+  ]
+}

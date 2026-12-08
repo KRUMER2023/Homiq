@@ -1,0 +1,99 @@
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f4f4;
+  color: #222;
+  margin: 0;
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px;
+  background: white;
+  min-height: 100vh;
+}
+
+h1 { margin-bottom: 4px; }
+h2 { margin-top: 28px; font-size: 20px; }
+
+/* ----- tabs ----- */
+.tabs { margin: 20px 0; }
+.tab {
+  padding: 10px 16px;
+  border: 1px solid #999;
+  background: #eee;
+  font-size: 15px;
+  cursor: pointer;
+}
+.tab.active { background: #2563eb; color: white; border-color: #2563eb; }
+
+/* ----- example buttons ----- */
+.example-button {
+  margin: 0 8px 8px 0;
+  padding: 10px 14px;
+  border: 1px solid #2563eb;
+  background: white;
+  color: #2563eb;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.example-button:hover { background: #e8f0ff; }
+
+/* ----- form ----- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+label { display: block; font-size: 14px; }
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.main-button {
+  padding: 12px 24px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.main-button:hover { background: #1d4fd8; }
+
+/* ----- results ----- */
+#result, #csv-result { margin-top: 20px; }
+.price-box {
+  background: #eaf7ea;
+  border: 1px solid #7bc47b;
+  padding: 16px;
+  border-radius: 6px;
+}
+.price { font-size: 32px; font-weight: bold; margin: 4px 0; }
+.warning { color: #b45309; }
+.error-box {
+  background: #fdeaea;
+  border: 1px solid #e08a8a;
+  color: #a11;
+  padding: 12px;
+  border-radius: 6px;
+  white-space: pre-line;
+}
+
+/* ----- table ----- */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; font-size: 14px; }
+th { background: #eee; }
+
+/* ----- small things ----- */
+.columns { font-family: monospace; background: #eee; padding: 8px; font-size: 13px; }
+.small { font-size: 14px; color: #555; }
+.hidden { display: none; }
