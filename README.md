@@ -92,16 +92,7 @@ Users can estimate a single home via the browser form (or four one-click presets
 
 Homiq follows a **single-container, monolithic ML service** pattern. FastAPI serves both the static vanilla JS frontend and the JSON/multipart inference endpoints, while loading the trained `joblib` pipeline and `metadata.json` once during application startup via an `asynccontextmanager` lifespan hook.
 
-```mermaid
-flowchart LR
-    UI["Browser UI (index.html + script.js)"] -->|GET /metadata| API["FastAPI (app/main.py)"]
-    UI -->|POST /predict| API
-    UI -->|POST /predict/csv| API
-    Client["REST / cURL Client"] -->|POST /predict/batch| API
-    API -->|Validate| Schema["Pydantic Schemas (app/schemas.py)"]
-    Schema -->|DataFrame| Model["homiq_pipeline.joblib"]
-    API -->|Ranges & Metrics| Meta["metadata.json"]
-```
+<img src="assets/system_architecture.png" alt="System Architecture"  />
 
 ### 2. Model Selection & Evaluation
 
