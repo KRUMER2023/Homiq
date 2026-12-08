@@ -19,7 +19,7 @@ echo Press Ctrl+C to stop the server.
 echo.
 
 rem Open the browser after 3 seconds, so the server has time to start
-start "" cmd /c "timeout /t 3 >nul & start http://127.0.0.1:7860"
+start "" cmd /c "timeout /t 3 >nul & start http://127.0.0.1:7860 & exit"
 
 uvicorn app.main:app --reload --port 7860
 
