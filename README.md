@@ -16,7 +16,7 @@ Homiq predicts the sale price of a house from nine simple details. It is an end-
 <!-- **Live demo:** https://huggingface.co/spaces/YOUR_USERNAME/homiq -->
 <!-- (The free server sleeps when nobody uses it, so the first load can take about 30-60 seconds.) -->
 
-![Homiq screenshot](assets/screenshot.png)
+<img src="assets/screenshot.png" alt="Homiq screenshot" width="400" height="300"/>
 
 ## What it does
 
@@ -156,7 +156,9 @@ homiq/
 │   ├── homiq_pipeline.joblib
 │   └── metadata.json      # Neighborhoods, ranges, metrics
 ├── notebooks/Trainer.ipynb
-├── data/ames_raw.csv
+├── data/
+│   ├── ames_raw.csv       # The Ames Houses Dataset
+│   └── filtered_ames.csv      # The Filtered data set from original Dataset
 ├── assets/                # Plots and screenshot used in this README
 ├── Dockerfile             # For Hugging Face Spaces
 ├── requirements.txt
@@ -166,7 +168,3 @@ homiq/
 ## Built with
 
 Python, pandas, scikit-learn, FastAPI, Pydantic, Uvicorn, plain HTML/CSS/JavaScript, and Docker on Hugging Face Spaces.
-
-## Credits
-
-Dataset: Dean De Cock, "Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression Project" (2011).
